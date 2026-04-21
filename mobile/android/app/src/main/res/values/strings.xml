@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetWokie AI</string>
+    <string name="header_subtitle">Live monitoring dashboard</string>
+    <string name="pair_button">Pair</string>
+    <string name="pair_title">Pair via QR</string>
+    <string name="pair_help">Show this QR to quickly copy the backend URL into another device or share it with your team.</string>
+    <string name="open_dashboard">Open Dashboard</string>
+    <string name="close_pairing">Close Pairing</string>
+    <string name="status_ready">Ready to connect.</string>
+</resources>

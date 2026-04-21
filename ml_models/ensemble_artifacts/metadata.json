@@ -1,0 +1,63 @@
+{
+  "feature_columns": [
+    "packet_rate",
+    "byte_rate",
+    "avg_pkt_size",
+    "port_dst",
+    "tcp_flags",
+    "flow_duration",
+    "protocol"
+  ],
+  "class_labels": [
+    "Normal"
+  ],
+  "autoencoder_threshold": 0.0048511632410861505,
+  "best_classifier_name": "RandomForest",
+  "best_anomaly_name": "Autoencoder",
+  "reports": {
+    "dataset_path": "C:\\Users\\KAUSTAV\\OneDrive\\Desktop\\NetWokie-AI\\datasets\\dataset_1.csv",
+    "feature_columns": [
+      "packet_rate",
+      "byte_rate",
+      "avg_pkt_size",
+      "port_dst",
+      "tcp_flags",
+      "flow_duration",
+      "protocol"
+    ],
+    "class_labels": [
+      "Normal"
+    ],
+    "classification": {
+      "random_forest": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "latency_ms": 0.07044375001896697
+      },
+      "xgboost": {
+        "available": false
+      },
+      "lstm": {
+        "available": false
+      }
+    },
+    "anomaly_detection": {
+      "isolation_forest": {
+        "precision": 1.0,
+        "recall": 0.91975,
+        "f1": 0.9581976819898425,
+        "latency_ms": 0.10672421876734006
+      },
+      "autoencoder": {
+        "precision": 1.0,
+        "recall": 0.94875,
+        "f1": 0.9737010904425916,
+        "latency_ms": 0.002571875029389048,
+        "threshold": 0.0048511632410861505
+      }
+    },
+    "best_classifier_name": "RandomForest",
+    "best_anomaly_name": "Autoencoder"
+  }
+}

@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.netwokie.mobile'
+    compileSdk 35
+
+    signingConfigs {
+        release {
+            storeFile file('../release-keystore.jks')
+            storePassword 'NetWokie123'
+            keyAlias 'netwokie'
+            keyPassword 'NetWokie123'
+        }
+    }
+
+    defaultConfig {
+        applicationId "com.netwokie.mobile"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+        }
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.zxing:core:3.5.3'
+}
