@@ -1,6 +1,20 @@
+---
+title: NetWokie AI
+emoji: 🌐
+colorFrom: blue
+colorTo: indigo
+sdk: streamlit
+sdk_version: "1.28.1"
+python_version: "3.11"
+app_file: streamlit_app.py
+pinned: false
+---
+
 # NetWokie AI
 
 NetWokie AI is a complete, offline AI-powered network monitoring system that captures network traffic, utilizes machine learning to classify connected devices, and leverages local LLMs (Ollama) to perform security analyses and alert generations.
+
+The Hugging Face Space runs the Streamlit dashboard. For real-time data, set `NETWOKIE_API_BASE` to a reachable Flask backend that exposes `/scan-network`; the Streamlit app will auto-refresh and stream that backend snapshot live.
 
 ## Project Structure
 

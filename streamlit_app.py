@@ -5,12 +5,26 @@ import os
 import sys
 import json
 from pathlib import Path
+from typing import Optional, Tuple
+
+import requests
 import plotly.express as px
 import plotly.graph_objects as go
 
 # Add project root to path
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(BASE_DIR)
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+
+
+DEFAULT_LIVE_API_BASE = os.getenv("NETWOKIE_API_BASE", "").strip().rstrip("/")
+DEFAULT_LIVE_REFRESH_SECONDS = max(5, _env_int("NETWOKIE_REFRESH_SECONDS", 5))
 
 # Configure Streamlit
 st.set_page_config(
@@ -132,6 +146,117 @@ def analyze_with_ollama(traffic_summary):
     
     return None
 
+
+def fetch_live_snapshot(api_base: str) -> Tuple[Optional[dict], Optional[str]]:
+    """Fetch a live snapshot from the Flask backend if one is configured."""
+    api_base = (api_base or "").strip().rstrip("/")
+    if not api_base:
+        return None, "Set NETWOKIE_API_BASE to a running Flask backend URL."
+
+    try:
+        response = requests.get(f"{api_base}/scan-network", timeout=5)
+        response.raise_for_status()
+        return response.json(), None
+    except Exception as exc:
+        return None, str(exc)
+
+
+def ensure_live_history():
+    """Keep a short history of live snapshots for charts."""
+    if "live_history" not in st.session_state:
+        st.session_state.live_history = []
+
+
+def record_live_snapshot(snapshot: dict):
+    ensure_live_history()
+    capture = snapshot.get("capture") or {}
+    health = snapshot.get("health") or {}
+
+    st.session_state.live_history.append(
+        {
+            "timestamp": snapshot.get("timestamp", pd.Timestamp.utcnow().timestamp()),
+            "total_devices": snapshot.get("total_devices", 0),
+            "anomalies": snapshot.get("anomalies", 0),
+            "health_score": health.get("health_score", 100),
+            "capture_mode": capture.get("mode", "unknown"),
+        }
+    )
+    st.session_state.live_history = st.session_state.live_history[-60:]
+
+
+def render_live_mode(api_base: str, refresh_seconds: int):
+    """Render a real-time dashboard from the Flask API backend."""
+    st.subheader("🌐 Live Network Feed")
+
+    api_base = (api_base or "").strip().rstrip("/")
+    if api_base:
+        st.caption(f"Polling live data from `{api_base}` every {refresh_seconds} seconds.")
+        st.markdown(f'<meta http-equiv="refresh" content="{refresh_seconds}">', unsafe_allow_html=True)
+
+        snapshot, error = fetch_live_snapshot(api_base)
+        if error:
+            st.error(f"Could not reach the live backend: {error}")
+            st.info("Set `NETWOKIE_API_BASE` to a reachable Flask API or enter a public tunnel URL in the sidebar.")
+            return
+
+        capture = snapshot.get("capture") or {}
+        health = snapshot.get("health") or {}
+        devices = snapshot.get("devices") or []
+        arp_devices = snapshot.get("arp_devices") or []
+        alerts = snapshot.get("alerts") or []
+
+        record_live_snapshot(snapshot)
+
+        col1, col2, col3, col4 = st.columns(4)
+        with col1:
+            st.metric("Total Devices", snapshot.get("total_devices", len(devices)))
+        with col2:
+            st.metric("Anomalies", snapshot.get("anomalies", 0))
+        with col3:
+            st.metric("Health Score", health.get("health_score", 100))
+        with col4:
+            st.metric("Capture Mode", capture.get("mode", "unknown"))
+
+        st.divider()
+
+        history_df = pd.DataFrame(st.session_state.live_history)
+        if not history_df.empty:
+            history_df["time"] = pd.to_datetime(history_df["timestamp"], unit="s")
+            trend_fig = px.line(
+                history_df,
+                x="time",
+                y=["total_devices", "anomalies", "health_score"],
+                title="Live Network Trend",
+                labels={"value": "Value", "variable": "Metric", "time": "Timestamp"},
+            )
+            st.plotly_chart(trend_fig, use_container_width=True)
+
+        col1, col2 = st.columns(2)
+        with col1:
+            st.subheader("Connected Devices")
+            if devices:
+                st.dataframe(pd.DataFrame(devices), use_container_width=True)
+            else:
+                st.info("No devices reported by the live backend yet.")
+
+        with col2:
+            st.subheader("Capture Status")
+            st.json(capture or {"mode": "unknown"})
+            if arp_devices:
+                st.write("ARP discoveries")
+                st.dataframe(pd.DataFrame(arp_devices), use_container_width=True)
+            else:
+                st.info("No ARP devices returned by the backend yet.")
+
+        st.subheader("Recent Alerts")
+        if alerts:
+            st.dataframe(pd.DataFrame(alerts), use_container_width=True)
+        else:
+            st.info("No live alerts have been reported.")
+    else:
+        st.warning("No live backend URL configured yet.")
+        st.info("Set `NETWOKIE_API_BASE` in the Space variables or type a reachable Flask API URL in the sidebar to stream live data.")
+
 # Main UI
 st.markdown("<h1 class='main-header'>🌐 NetWokie AI - Network Analysis Dashboard</h1>", unsafe_allow_html=True)
 st.markdown("*AI-Powered Network Monitoring & Device Classification*")
@@ -142,12 +267,24 @@ with st.sidebar:
     
     mode = st.radio(
         "Select Mode",
-        ["🎬 Demo Mode (Sample Data)", "📊 Analysis", "🤖 AI Insights", "📈 Statistics"],
+        ["🌐 Live Mode (API)", "🎬 Demo Mode (Sample Data)", "📊 Analysis", "🤖 AI Insights", "📈 Statistics"],
         help="Choose the analysis mode"
     )
     
     st.divider()
     
+    live_api_base = DEFAULT_LIVE_API_BASE
+    live_refresh_seconds = DEFAULT_LIVE_REFRESH_SECONDS
+
+    if mode == "🌐 Live Mode (API)":
+        live_api_base = st.text_input(
+            "Live backend URL",
+            value=live_api_base or "http://127.0.0.1:5000",
+            help="Point this to a reachable Flask backend that exposes /scan-network.",
+        ).strip().rstrip("/")
+        live_refresh_seconds = st.slider("Auto-refresh interval (seconds)", 5, 30, DEFAULT_LIVE_REFRESH_SECONDS)
+        st.caption("The page will auto-refresh so the latest backend snapshot stays visible.")
+
     # Data source
     if mode == "🎬 Demo Mode (Sample Data)":
         num_samples = st.slider("Number of packets to simulate:", 50, 500, 100)
@@ -155,7 +292,10 @@ with st.sidebar:
             rerun_app()
 
 # Main content
-if mode == "🎬 Demo Mode (Sample Data)":
+if mode == "🌐 Live Mode (API)":
+    render_live_mode(live_api_base, live_refresh_seconds)
+
+elif mode == "🎬 Demo Mode (Sample Data)":
     st.subheader("📋 Generated Network Traffic Sample")
     
     # Generate sample data
