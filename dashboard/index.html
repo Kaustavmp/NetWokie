@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetWokie AI Dashboard</title>
+    <meta name="theme-color" content="#0b0e14">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="stylesheet" href="style.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+
+<body>
+    <div class="sidebar">
+        <div class="logo">
+            <div class="logo-icon"></div>
+            <h2>NetWokie AI</h2>
+        </div>
+        <ul class="nav">
+            <li class="active" id="nav-dashboard" onclick="switchTab('dashboard')">Dashboard</li>
+            <li id="nav-alerts" onclick="switchTab('alerts')">Alerts</li>
+            <li id="nav-devices" onclick="switchTab('devices')">Devices</li>
+            <li id="nav-settings" onclick="switchTab('settings')">Settings</li>
+        </ul>
+        <div class="nav-footer" id="captureStatusText">Connecting to live data...</div>
+    </div>
+
+    <div class="main-content">
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-section active">
+            <header>
+                <h1>Network Overview</h1>
+                <div class="status-indicator">
+                    <span class="dot"></span>
+                    <span>Live Monitoring</span>
+                </div>
+            </header>
+
+            <div class="grid-cards">
+                <div class="card health-card">
+                    <h3>Network Health</h3>
+                    <div class="health-score">
+                        <span id="healthScoreVal">100</span>
+                        <span class="total">/ 100</span>
+                    </div>
+                    <p id="healthStatusText" class="status-good">Status: Good</p>
+                    <div class="progress-bar">
+                        <div id="healthBar" class="progress-fill" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="card ai-card">
+                    <h3>AI Analysis Insight</h3>
+                    <div id="aiLoading" class="loader" style="display: none;"></div>
+                    <div id="aiResponse">
+                        <span class="risk-badge" id="riskBadge">Awaiting Data</span>
+                        <p class="explanation" id="aiExplanation">Initializing Ollama AI model...</p>
+                        <div class="action-box">
+                            <strong>Action:</strong> <span id="aiAction">None</span>
+                        </div>
+                    </div>
+                    <button id="refreshAiBtn" class="btn-primary">Analyze with Ollama</button>
+                </div>
+
+                <div class="card stats-card">
+                    <div class="stat-row">
+                        <div>
+                            <h3>Total Devices</h3>
+                            <div class="stat-val" id="totalDevicesVal">0</div>
+                        </div>
+                        <div>
+                            <h3>Anomalies</h3>
+                            <div class="stat-val text-red" id="anomaliesVal">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-content">
+                <div class="card graph-card">
+                    <h3>Traffic Rates Over Time</h3>
+                    <div class="chart-container">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card table-card">
+                    <h3>Connected Devices</h3>
+                    <div class="table-container">
+                        <table id="devicesTable">
+                            <thead>
+                                <tr>
+                                    <th>IP Address</th>
+                                    <th>Threat Type</th>
+                                    <th>Confidence</th>
+                                    <th>Pkt Rate</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Rows simulated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALERTS VIEW -->
+        <div id="view-alerts" class="view-section">
+            <header>
+                <h1>System Alerts</h1>
+                <div class="status-indicator" style="background: rgba(239, 68, 68, 0.1); color: var(--danger);">
+                    <span class="dot" style="background-color: var(--danger); animation: none;"></span>
+                    <span>Recent Alerts</span>
+                </div>
+            </header>
+            <div class="card">
+                <h3>Latest Network Anomalies</h3>
+                <ul class="alert-list" id="alertsList">
+                    <li class="alert-item alert-empty" id="alertsEmpty">
+                        <div>
+                            <strong>No live alerts yet</strong>
+                            <div class="alert-subtext">Alerts will appear here once the capture pipeline detects anomalies.</div>
+                        </div>
+                        <span class="alert-time">Waiting</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- DEVICES VIEW -->
+        <div id="view-devices" class="view-section">
+            <header>
+                <h1>Device Management</h1>
+            </header>
+            <div class="grid-cards" id="deviceGrid">
+                <div class="card device-card device-empty" id="deviceEmpty">
+                    <h3>No devices discovered yet</h3>
+                    <div class="device-icon">NET</div>
+                    <p>ARP scan results will show up here as soon as the capture backend is running.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="view-section">
+            <header>
+                <h1>System Settings</h1>
+            </header>
+            <div class="card settings-card">
+                <div class="setting-row">
+                    <div>
+                        <h3>AI Model Strictness</h3>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; padding-top: 5px;">Adjust how aggressively the AI flags anomalies.</p>
+                    </div>
+                    <select class="settings-select">
+                        <option>Low (Fewer Alerts)</option>
+                        <option selected>Medium (Balanced)</option>
+                        <option>High (Strict)</option>
+                    </select>
+                </div>
+                <hr style="border-color: var(--border); margin: 20px 0;">
+                <div class="setting-row">
+                    <div>
+                        <h3>Live Packet Capturing</h3>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; padding-top: 5px;">Enable or disable raw network sniffing endpoints.</p>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+                <hr style="border-color: var(--border); margin: 20px 0;">
+                <button class="btn-primary" style="max-width: 200px;" onclick="alert('Settings saved!')">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+
+</html>

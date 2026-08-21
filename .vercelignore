@@ -1,0 +1,22 @@
+# Generated runtime artifacts: do not upload to Vercel
+*.pkl
+*.csv
+*.log
+*.tmp
+__pycache__/
+.pyc
+*.pyc
+
+# Large local training outputs
+ml_models/*.pkl
+ml_models/ensemble_artifacts/*.pkl
+ml_models/ensemble_artifacts/*.json
+datasets/*.csv
+datasets/*.pkl
+
+# Local build caches
+.vscode/
+.git/
+.gitignore
+venv/
+.env

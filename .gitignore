@@ -1,0 +1,83 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Streamlit
+.streamlit/
+.streamlit/secrets.toml
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Large dataset files (keep smaller samples)
+*.zip
+*.rar
+*.tar.gz
+*.7z
+datasets/*.csv
+mobile/gradle-8.10.1/
+mobile/gradle-8.7/
+mobile/android/release-keystore.jks
+*.pkl
+ml_models/confusion_matrix.png
+
+# Build artifacts
+dist/
+build/
+*.dist
+mobile/android/app/build/
+mobile/android/build/
+
+# Generated Hugging Face cache and readme sync artifacts
+.hf_cache/
+.hf_space_readme/
+
+# Auto-generated local tooling metadata
+.github/java-upgrade/
+
+# Gradle
+.gradle/
+local.properties
+
+# Generated ML/data artifacts (rebuild automatically when missing)
+*.pkl
+datasets/*.csv
+datasets/*.pkl
+ml_models/*.pkl
+ml_models/ensemble_artifacts/*.pkl
+ml_models/ensemble_artifacts/*.json
+
+# Temporary files
+*.tmp
+*.log
+*.pid
+
+# OS files
+Thumbs.db
+.DS_Store

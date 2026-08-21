@@ -1,0 +1,18 @@
+{
+  "name": "NetWokie AI",
+  "short_name": "NetWokie",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
+  "description": "Live network monitoring dashboard for NetWokie AI.",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
+
